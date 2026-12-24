@@ -65,9 +65,9 @@ class ambiente:
 @caso
 def sem_pacote_valem_os_nomes_do_pomar():
     with ambiente(MARCA='inexistente'):
-        assert m.nome('finder') == 'Bússola' and m.nome('launchpad') == 'Colheita', m.nome('finder')
+        assert m.nome('finder') == 'Celeiro' and m.nome('launchpad') == 'Colheita', m.nome('finder')
         assert m.nome('sobre') == 'Sobre Este Pomar' and m.nome('appstore') == 'Feira'
-        assert m.texto('Mostrar {no:finder}') == 'Mostrar na Bússola'
+        assert m.texto('Mostrar {no:finder}') == 'Mostrar no Celeiro'
 
 
 @caso
@@ -92,7 +92,7 @@ def ambiente_marca_e_pasta_sobrepoem():
     with ambiente(MARCA=str(d)):
         assert m.nome('finder') == 'Navegador', 'MARCA=/caminho/do/pacote não funcionou'
     with ambiente(MARCA='../../etc'):
-        assert '/' not in m.ativa() and m.nome('finder') == 'Bússola'
+        assert '/' not in m.ativa() and m.nome('finder') == 'Celeiro'
 
 
 @caso
@@ -116,7 +116,7 @@ def genero_vem_do_mesmo_pacote_que_o_nome():
 def contracoes_e_maiuscula():
     with ambiente(MARCA='inexistente'):
         t = m.texto('{O:timemachine} mantém; {pelo:appstore}; {deste:computador}; {ao:photobooth}; {um:finder}')
-        assert t == 'A Ampulheta mantém; pela Feira; deste computador; ao Espelho; uma Bússola', t
+        assert t == 'A Ampulheta mantém; pela Feira; deste computador; ao Espelho; um Celeiro', t
         assert m.flex('timemachine', 'desligado', 'desligada') == 'desligada'
         assert m.texto('sem chaves {}') == 'sem chaves {}'
 

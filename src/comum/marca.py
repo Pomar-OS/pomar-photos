@@ -1,7 +1,7 @@
 """Marca ativa do sistema: nomes visíveis e logotipo, lidos de um pacote de marca.
 
 Um pacote é uma pasta (scripts/remote/arquivos/marca/<marca>/) com:
-- `nomes`: tabela chave=valor (ex.: finder=Bússola, finder.genero=f);
+- `nomes`: tabela chave=valor (ex.: finder=Celeiro, finder.genero=m);
 - `logo.svg` (fill=currentColor) e, opcionalmente, `Logo.qml` (o logotipo do menu da barra).
 O pacote ativo é instalado por marca/aplicar-marca.sh em /usr/local/share/pomar/marca/<marca>/ e o nome dele fica
 em /etc/pomar/marca. Sem pacote, ou sem a chave, valem os nomes do Pomar (o padrão público).
@@ -16,8 +16,8 @@ __version__ = '1.0'
 
 # Os nomes do Pomar (iguais a marca/pomar/nomes; o teste confere). Usados quando a chave falta no pacote ativo.
 PADRAO = {
-    'arquivos': 'Bússola', 'arquivos.genero': 'f',
-    'finder': 'Bússola', 'finder.genero': 'f',
+    'arquivos': 'Celeiro', 'arquivos.genero': 'm',
+    'finder': 'Celeiro', 'finder.genero': 'm',
     'launchpad': 'Colheita', 'launchpad.genero': 'f',
     'appstore': 'Feira', 'appstore.genero': 'f',
     'timemachine': 'Ampulheta', 'timemachine.genero': 'f',
@@ -104,7 +104,7 @@ def _fonte(chave):
 
 
 def nome(chave, padrao=None):
-    """Nome visível: nome('finder') → 'Finder' ou 'Bússola'."""
+    """Nome visível: nome('finder') → 'Finder' ou 'Celeiro'."""
     return _fonte(chave).get(chave, padrao if padrao is not None else chave)
 
 
@@ -114,7 +114,7 @@ def genero(chave):
 
 
 def com(prep, chave):
-    """'no Finder' / 'na Bússola'; prep: o, do, no, pelo, ao, deste, este, um."""
+    """'no Finder' / 'no Celeiro'; prep: o, do, no, pelo, ao, deste, este, um."""
     m, f = _PREP.get(prep, (prep, prep))
     return f'{f if genero(chave) == "f" else m} {nome(chave)}'
 
@@ -131,7 +131,7 @@ def texto(modelo):
         if not prep:
             return nome(chave)
         t = com(prep.lower(), chave)
-        return t[:1].upper() + t[1:] if prep[:1].isupper() else t   # {O:x} → 'O Finder' / 'A Bússola'
+        return t[:1].upper() + t[1:] if prep[:1].isupper() else t   # {O:x} → 'O Finder' / 'O Celeiro'
     return re.sub(r'\{([A-Za-z.]+(?::[a-z.]+)?)\}', troca, modelo)
 
 
