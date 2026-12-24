@@ -354,6 +354,31 @@ def aplicar_e_idempotente():
 
 
 @caso
+def aplicar_troca_e_devolve_icones_com_logotipo():
+    r = raiz_falsa()
+    t = r / 'usr/share/icons/MacTahoe'
+    for rel, txt in [('apps/scalable/gnome-disks.svg', '<svg>MACA</svg>'), ('devices/scalable/drive-harddisk.svg', '<svg>HD</svg>'),
+                     ('devices/scalable/computer.svg', '<svg>IMAC</svg>'), ('devices/scalable/computer-laptop.svg', '<svg>MB</svg>'),
+                     ('places/scalable/start-here.svg', '<svg><path fill="#363636"/></svg>')]:
+        (t / rel).parent.mkdir(parents=True, exist_ok=True)
+        (t / rel).write_text(txt)
+    (t / 'apps/scalable/gnome-disk-utility.svg').symlink_to('gnome-disks.svg')
+    aplicar(r, REPO_MARCA / 'pomar')
+    assert '<svg>HD</svg>' in (t / 'apps/scalable/gnome-disks.svg').read_text()
+    assert not (t / 'apps/scalable/gnome-disk-utility.svg').is_symlink()
+    assert '<svg>MB</svg>' in (t / 'devices/scalable/computer.svg').read_text()
+    inicio = (t / 'places/scalable/start-here.svg').read_text()
+    assert '#363636' in inicio and 'MACA' not in inicio and 'currentColor' not in inicio, inicio[:200]
+    aplicar(r, REPO_MARCA / 'apple')        # sem arquivo icones: os originais do tema voltam
+    assert (t / 'apps/scalable/gnome-disks.svg').read_text() == '<svg>MACA</svg>'
+    assert (t / 'apps/scalable/gnome-disk-utility.svg').is_symlink()
+    assert (t / 'places/scalable/start-here.svg').read_text() == '<svg><path fill="#363636"/></svg>'
+    aplicar(r, REPO_MARCA / 'pomar')
+    aplicar(r, '--remover')
+    assert (t / 'devices/scalable/computer.svg').read_text() == '<svg>IMAC</svg>'
+
+
+@caso
 def aplicar_recusa_pasta_sem_nomes():
     r = raiz_falsa()
     vazio = BASE / 'vazio'
