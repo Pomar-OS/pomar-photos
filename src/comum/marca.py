@@ -1,7 +1,7 @@
 """Marca ativa do sistema: nomes visíveis e logotipo, lidos de um pacote de marca.
 
 Um pacote é uma pasta (scripts/remote/arquivos/marca/<marca>/) com:
-- `nomes`: tabela chave=valor (ex.: finder=Celeiro, finder.genero=m);
+- `nomes`: tabela chave=valor (ex.: finder=Arquivos, finder.genero=mp);
 - `logo.svg` (fill=currentColor) e, opcionalmente, `Logo.qml` (o logotipo do menu da barra).
 O pacote ativo é instalado por marca/aplicar-marca.sh em /usr/local/share/pomar/marca/<marca>/ e o nome dele fica
 em /etc/pomar/marca. Sem pacote, ou sem a chave, valem os nomes do Pomar (o padrão público).
@@ -12,32 +12,45 @@ import os
 import re
 from pathlib import Path
 
-__version__ = '1.0'
+__version__ = '1.1'
 
 # Os nomes do Pomar (iguais a marca/pomar/nomes; o teste confere). Usados quando a chave falta no pacote ativo.
 PADRAO = {
-    'arquivos': 'Celeiro', 'arquivos.genero': 'm',
-    'finder': 'Celeiro', 'finder.genero': 'm',
+    'arquivos': 'Arquivos', 'arquivos.genero': 'mp',
+    'finder': 'Arquivos', 'finder.genero': 'mp',
     'editor': 'Editor de Texto', 'editor.genero': 'm',
+    'mail': 'Correio', 'mail.genero': 'm',
+    'contatos': 'Contatos', 'contatos.genero': 'm', 'contatos.en': 'Contacts',
+    'bilhetes': 'Bilhetes', 'bilhetes.genero': 'm', 'palavras.bilhetes': 'bilhete;',
+    'gravador': 'Gravador', 'gravador.genero': 'm', 'palavras.gravador': 'memos de voz;voice memos;', 'gravador.en': 'Recorder',
+    'livros': 'Livros', 'livros.genero': 'm', 'palavras.livros': 'livros;leitor;', 'livros.en': 'Books',
+    'medidorcores': 'Medidor de Cores', 'medidorcores.genero': 'm', 'medidorcores.en': 'Color Meter',
+    'palavras.medidorcores': 'conta-gotas;pipeta;digital color meter;',
+    'podcasts': 'Podcasts', 'podcasts.genero': 'm',
+    'fontes': 'Fontes', 'fontes.genero': 'fp', 'fontes.en': 'Fonts',
     'stagemanager': 'Palco', 'stagemanager.genero': 'm',
-    'launchpad': 'Colheita', 'launchpad.genero': 'f',
-    'appstore': 'Feira', 'appstore.genero': 'f',
-    'timemachine': 'Ampulheta', 'timemachine.genero': 'f',
-    'photobooth': 'Espelho', 'photobooth.genero': 'm',
-    'spotlight': 'Farol', 'spotlight.genero': 'm',
-    'missioncontrol': 'Panorama', 'missioncontrol.genero': 'm',
+    'launchpad': 'Apps', 'launchpad.genero': 'mp',
+    'appstore': 'Loja', 'appstore.genero': 'f',
+    'timemachine': 'Backup', 'timemachine.genero': 'm',
+    'photobooth': 'Câmera', 'photobooth.genero': 'f',
+    'spotlight': 'Busca', 'spotlight.genero': 'f',
+    'missioncontrol': 'Janelas', 'missioncontrol.genero': 'fp',
     'sobre': 'Sobre Este Pomar',
     'computador': 'computador', 'computador.genero': 'm',
     'maquina': 'computador', 'maquina.genero': 'm',
     'sistema.nome': 'Pomar OS',
-    'palavras.timemachine': 'ampulheta;máquina do tempo;', 'palavras.photobooth': 'espelho;',
+    'palavras.timemachine': 'máquina do tempo;cópia de segurança;', 'palavras.photobooth': 'cabine de fotos;efeitos;',
     'palavras.musica': 'biblioteca;',
     'estilo.ajustes': 'com uma janela simples de Ajustes',
 }
 
-# Contrações do português: (masculino, feminino)
-_PREP = {'o': ('o', 'a'), 'do': ('do', 'da'), 'no': ('no', 'na'), 'pelo': ('pelo', 'pela'), 'ao': ('ao', 'à'),
-         'deste': ('deste', 'desta'), 'este': ('este', 'esta'), 'um': ('um', 'uma')}
+# Contrações do português: (masculino, feminino, masculino plural, feminino plural). chave.genero=m|f|mp|fp.
+_FORMAS = [('o', 'a', 'os', 'as'), ('do', 'da', 'dos', 'das'), ('no', 'na', 'nos', 'nas'),
+           ('pelo', 'pela', 'pelos', 'pelas'), ('ao', 'à', 'aos', 'às'), ('deste', 'desta', 'destes', 'destas'),
+           ('este', 'esta', 'estes', 'estas'), ('um', 'uma', 'uns', 'umas')]
+# qualquer forma serve de chave ({no:x}, {nos:x}, {na:x}...): o gênero e o número vêm da marca
+_PREP = {f: formas for formas in _FORMAS for f in formas}
+_GENEROS = ('m', 'f', 'mp', 'fp')
 
 _cache = {}
 
@@ -106,24 +119,42 @@ def _fonte(chave):
 
 
 def nome(chave, padrao=None):
-    """Nome visível: nome('finder') → 'Finder' ou 'Celeiro'."""
+    """Nome visível: nome('finder') → 'Finder' ou 'Arquivos'."""
     return _fonte(chave).get(chave, padrao if padrao is not None else chave)
 
 
+def forma(chave):
+    """'m', 'f', 'mp' ou 'fp' (chave.genero), do mesmo pacote que deu o nome; valor estranho vale 'm'."""
+    g = _fonte(chave).get(chave + '.genero', 'm')
+    return g if g in _GENEROS else 'm'
+
+
 def genero(chave):
-    """'m' ou 'f', do mesmo pacote que deu o nome."""
-    return 'f' if _fonte(chave).get(chave + '.genero', 'm') == 'f' else 'm'
+    """'m' ou 'f' (sem o número), do mesmo pacote que deu o nome."""
+    return forma(chave)[0]
+
+
+def plural(chave):
+    """True se o nome é plural (chave.genero=mp|fp): 'Arquivos', 'Janelas'."""
+    return forma(chave).endswith('p')
 
 
 def com(prep, chave):
-    """'no Finder' / 'no Celeiro'; prep: o, do, no, pelo, ao, deste, este, um."""
-    m, f = _PREP.get(prep, (prep, prep))
-    return f'{f if genero(chave) == "f" else m} {nome(chave)}'
+    """'no Finder' / 'nos Arquivos' / 'na Loja'; prep: o, do, no, pelo, ao, deste, este, um (ou outra forma)."""
+    formas = _PREP.get(prep)
+    if not formas:
+        return f'{prep} {nome(chave)}'
+    return f'{formas[_GENEROS.index(forma(chave))]} {nome(chave)}'
 
 
-def flex(chave, masculino, feminino):
-    """Concordância: flex('timemachine', 'desligado', 'desligada')."""
-    return feminino if genero(chave) == 'f' else masculino
+def flex(chave, masculino, feminino, masculino_pl=None, feminino_pl=None):
+    """Concordância: flex('timemachine', 'desligado', 'desligada'); no plural, + 's' se não vier a forma."""
+    g = forma(chave)
+    if g == 'mp':
+        return masculino_pl if masculino_pl is not None else masculino + 's'
+    if g == 'fp':
+        return feminino_pl if feminino_pl is not None else feminino + 's'
+    return feminino if g == 'f' else masculino
 
 
 def texto(modelo):
@@ -133,8 +164,8 @@ def texto(modelo):
         if not prep:
             return nome(chave)
         t = com(prep.lower(), chave)
-        return t[:1].upper() + t[1:] if prep[:1].isupper() else t   # {O:x} → 'O Finder' / 'O Celeiro'
-    return re.sub(r'\{([A-Za-z.]+(?::[a-z.]+)?)\}', troca, modelo)
+        return t[:1].upper() + t[1:] if prep[:1].isupper() else t   # {O:x} → 'O Finder' / 'Os Arquivos'
+    return re.sub(r'\{([A-Za-zÀà.]+(?::[a-z.]+)?)\}', troca, modelo)
 
 
 def logo():

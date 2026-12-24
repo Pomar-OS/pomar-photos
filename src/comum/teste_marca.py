@@ -65,9 +65,11 @@ class ambiente:
 @caso
 def sem_pacote_valem_os_nomes_do_pomar():
     with ambiente(MARCA='inexistente'):
-        assert m.nome('finder') == 'Celeiro' and m.nome('launchpad') == 'Colheita', m.nome('finder')
-        assert m.nome('sobre') == 'Sobre Este Pomar' and m.nome('appstore') == 'Feira'
-        assert m.texto('Mostrar {no:finder}') == 'Mostrar no Celeiro'
+        assert m.nome('finder') == 'Arquivos' and m.nome('launchpad') == 'Apps', m.nome('finder')
+        assert m.nome('sobre') == 'Sobre Este Pomar' and m.nome('appstore') == 'Loja'
+        assert m.nome('timemachine') == 'Backup' and m.nome('photobooth') == 'Câmera'
+        assert m.nome('spotlight') == 'Busca' and m.nome('missioncontrol') == 'Janelas'
+        assert m.texto('Mostrar {no:finder}') == 'Mostrar nos Arquivos'
 
 
 @caso
@@ -92,22 +94,24 @@ def ambiente_marca_e_pasta_sobrepoem():
     with ambiente(MARCA=str(d)):
         assert m.nome('finder') == 'Navegador', 'MARCA=/caminho/do/pacote não funcionou'
     with ambiente(MARCA='../../etc'):
-        assert '/' not in m.ativa() and m.nome('finder') == 'Celeiro'
+        assert '/' not in m.ativa() and m.nome('finder') == 'Arquivos'
 
 
 @caso
 def chave_ausente_cai_no_pomar():
     pacote('teste', TESTE)
     with ambiente(MARCA='teste'):
-        assert m.nome('timemachine') == 'Ampulheta' and m.genero('timemachine') == 'f'
+        assert m.nome('timemachine') == 'Backup' and m.genero('timemachine') == 'm'
+        assert m.nome('missioncontrol') == 'Janelas' and m.forma('missioncontrol') == 'fp'
         assert m.nome('chave.que.nao.existe', 'x') == 'x' and m.nome('modelo.X', '') == ''
 
 
 @caso
 def genero_vem_do_mesmo_pacote_que_o_nome():
-    pacote('teste', TESTE)       # finder sem genero (masculino), mas o Pomar tem finder.genero=f
+    pacote('teste', TESTE)       # finder sem genero (masculino singular), mas o Pomar tem finder.genero=mp
     with ambiente(MARCA='teste'):
         assert m.genero('finder') == 'm', 'o gênero do Pomar vazou para o nome do pacote'
+        assert m.forma('finder') == 'm' and not m.plural('finder'), 'o plural do Pomar vazou para o nome do pacote'
         assert m.texto('Mostrar {no:finder}') == 'Mostrar no Navegador'
         assert m.texto('Organização {do:launchpad}') == 'Organização da Grade'
 
@@ -115,10 +119,52 @@ def genero_vem_do_mesmo_pacote_que_o_nome():
 @caso
 def contracoes_e_maiuscula():
     with ambiente(MARCA='inexistente'):
-        t = m.texto('{O:timemachine} mantém; {pelo:appstore}; {deste:computador}; {ao:photobooth}; {um:finder}')
-        assert t == 'A Ampulheta mantém; pela Feira; deste computador; ao Espelho; um Celeiro', t
-        assert m.flex('timemachine', 'desligado', 'desligada') == 'desligada'
+        t = m.texto('{O:timemachine} mantém; {pelo:appstore}; {deste:computador}; {ao:photobooth}; {um:spotlight}')
+        assert t == 'O Backup mantém; pela Loja; deste computador; à Câmera; uma Busca', t
+        assert m.flex('timemachine', 'desligado', 'desligada') == 'desligado'
+        assert m.flex('photobooth', 'desligado', 'desligada') == 'desligada'
         assert m.texto('sem chaves {}') == 'sem chaves {}'
+
+
+@caso
+def plurais_masculino_e_feminino():
+    with ambiente(MARCA='inexistente'):
+        assert m.forma('finder') == 'mp' and m.genero('finder') == 'm' and m.plural('finder')
+        assert m.forma('missioncontrol') == 'fp' and m.genero('missioncontrol') == 'f' and m.plural('missioncontrol')
+        assert not m.plural('appstore') and m.forma('appstore') == 'f'
+        t = m.texto('{O:finder}; {no:finder}; {do:launchpad}; {pelo:finder}; {ao:launchpad}; {deste:finder}; '
+                    '{este:launchpad}; {um:finder}')
+        assert t == 'Os Arquivos; nos Arquivos; dos Apps; pelos Arquivos; aos Apps; destes Arquivos; estes Apps; uns Arquivos', t
+        t = m.texto('{O:missioncontrol}; {no:missioncontrol}; {do:missioncontrol}; {pela:missioncontrol}; '
+                    '{Ao:missioncontrol}; {desta:missioncontrol}; {esta:missioncontrol}; {um:missioncontrol}')
+        assert t == 'As Janelas; nas Janelas; das Janelas; pelas Janelas; Às Janelas; destas Janelas; estas Janelas; umas Janelas', t
+        # qualquer forma serve de modelo: o gênero e o número vêm da marca
+        assert m.texto('{nas:timemachine} / {às:appstore} / {dos:photobooth}') == 'no Backup / à Loja / da Câmera'
+        assert m.flex('finder', 'aberto', 'aberta') == 'abertos' and m.flex('missioncontrol', 'aberto', 'aberta') == 'abertas'
+        assert m.flex('finder', 'é', 'é', 'são', 'são') == 'são'
+        assert m.com('sem', 'finder') == 'sem Arquivos', 'preposição desconhecida deveria passar sem mudar'
+
+
+@caso
+def genero_estranho_vale_masculino_singular():
+    pacote('estranho', 'pacote=estranho\nfinder=Navegador\nfinder.genero=x\nlaunchpad=Grades\nlaunchpad.genero=fp\n')
+    with ambiente(MARCA='estranho'):
+        assert m.forma('finder') == 'm' and m.texto('{no:finder}') == 'no Navegador'
+        assert m.texto('{no:launchpad}') == 'nas Grades'
+
+
+@caso
+def marca_apple_continua_igual():
+    if not (REPO_MARCA / 'apple' / 'nomes').is_file():
+        print('        (sem marca/apple aqui: pulado)')
+        return
+    with ambiente(MARCA=str(REPO_MARCA / 'apple')):
+        t = m.texto('{O:finder}; {no:finder}; {do:launchpad}; {da:appstore}; {no:timemachine}; {ao:missioncontrol}; '
+                    '{deste:computador}; {no:spotlight}; {pelo:photobooth}')
+        assert t == ('O Finder; no Finder; do Launchpad; da App Store; no Time Machine; ao Mission Control; '
+                     'deste Mac; no Spotlight; pelo Photo Booth'), t
+        assert not any(m.plural(k) for k in ('finder', 'launchpad', 'appstore', 'timemachine', 'missioncontrol'))
+        assert m.nome('sobre') == 'Sobre Este Mac' and m.flex('timemachine', 'desligado', 'desligada') == 'desligado'
 
 
 @caso
@@ -171,7 +217,7 @@ def pacotes_do_repositorio_completos():
         assert not pq.exists() or 'currentColor' in pq.read_text(), f'{d.name}: logo-pequeno.svg sem currentColor'
         for k in ('arquivos', 'finder', 'launchpad', 'appstore', 'timemachine', 'photobooth', 'sobre', 'computador'):
             assert k in t, f'{d.name}: falta {k}'
-            assert k == 'sobre' or t.get(k + '.genero') in ('m', 'f'), f'{d.name}: falta {k}.genero'
+            assert k == 'sobre' or t.get(k + '.genero') in ('m', 'f', 'mp', 'fp'), f'{d.name}: falta {k}.genero'
         assert t.get('pacote') == d.name, f'{d.name}: pacote={t.get("pacote")}'
     if not achou:
         print('        (sem pacotes do repositório aqui: pulado)')
@@ -190,8 +236,8 @@ def raiz_falsa():
     ap = r / 'usr/local/share/applications'
     ap.mkdir(parents=True)
     (ap / 'macbook-timemachine.desktop').write_text(
-        '[Desktop Entry]\nName=Ampulheta\nX-Pomar-Nome=timemachine\nExec=x\nActions=entrar;b;\n\n'
-        '[Desktop Action entrar]\nName=Entrar na Ampulheta\nX-Pomar-Nome=Entrar {no:timemachine}\n\n'
+        '[Desktop Entry]\nName=Backup\nX-Pomar-Nome=timemachine\nExec=x\nActions=entrar;b;\n\n'
+        '[Desktop Action entrar]\nName=Entrar no Backup\nX-Pomar-Nome=Entrar {no:timemachine}\n\n'
         '[Desktop Action b]\nName=Fazer Backup Agora\n', encoding='utf-8')
     (ap / 'outro.desktop').write_text('[Desktop Entry]\nName=Outro\n')
     return r
@@ -219,7 +265,7 @@ def novo_pacote(nome, texto):
 
 def pacote_sistema():
     return novo_pacote('sis', 'pacote=sis\nsistema.nome=Pomar OS\nsistema.versao=1.0\ngrub.distribuidor=Pomar OS\n'
-                              'timemachine=Ampulheta\ntimemachine.genero=f\n')
+                              'timemachine=Backup\ntimemachine.genero=m\n')
 
 
 def pacote_sem_sistema():
@@ -298,11 +344,11 @@ def aplicar_nomes_nos_atalhos_por_grupo():
 def aplicar_palavras_chaves_novas_units_e_plasmoide():
     r = raiz_falsa()
     ap = r / 'usr/local/share/applications'
-    (ap / 'x.desktop').write_text('[Desktop Entry]\nName=Ampulheta\nX-Pomar-Nome=timemachine\nX-Pomar-Name[en]={timemachine}\n'
-                                  'Keywords=a;ampulheta;b;\nX-Pomar-Keywords=a;{palavras.timemachine}b;\n', encoding='utf-8')
+    (ap / 'x.desktop').write_text('[Desktop Entry]\nName=Backup\nX-Pomar-Nome=timemachine\nX-Pomar-Name[en]={timemachine}\n'
+                                  'Keywords=a;backup;b;\nX-Pomar-Keywords=a;{palavras.timemachine}b;\n', encoding='utf-8')
     u = r / 'usr/local/lib/systemd/user'
     u.mkdir(parents=True)
-    (u / 'x.service').write_text('[Unit]\nDescription=Ampulheta: backup\nX-Pomar-Description={timemachine}: backup\n'
+    (u / 'x.service').write_text('[Unit]\nDescription=Backup: cópias\nX-Pomar-Description={timemachine}: cópias\n'
                                  '\n[Service]\nExecStart=/bin/true\n', encoding='utf-8')
     pl = r / 'usr/share/plasma/plasmoids/br.projeto.menumaca'
     pl.mkdir(parents=True)
@@ -314,7 +360,7 @@ def aplicar_palavras_chaves_novas_units_e_plasmoide():
     t = (ap / 'x.desktop').read_text().split('\n')
     assert 'Keywords=a;máquina;tempo;b;' in t and 'Name[en]=Máquina' in t and 'Name=Máquina' in t, t
     assert t.index('Name[en]=Máquina') == t.index('X-Pomar-Name[en]={timemachine}') + 1, 'Name[en] fora do lugar'
-    assert 'Description=Máquina: backup' in (u / 'x.service').read_text()
+    assert 'Description=Máquina: cópias' in (u / 'x.service').read_text()
     import json
     k = json.loads((pl / 'metadata.json').read_text())['KPlugin']
     assert k['Name'] == 'Menu da Fruta' and k['Description'] == 'x', k
