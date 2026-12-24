@@ -2540,6 +2540,8 @@ class Fotos(QMainWindow):
         acao(m, 'Editar', None, self.entrar_edicao)
         acao(m, 'Reverter para o Original', None, self.reverter_para_original)
         acao(m, 'Mostrar Informações', 'Ctrl+I', self.alternar_info)
+        m.addSeparator()
+        acao(m, 'Usar como Plano de Fundo', None, lambda: self.usar_como_fundo())
         m = self.menuBar().addMenu('Visualizar')
         for k, (n, v) in enumerate(zip(['Anos', 'Meses', 'Dias', 'Todas as Fotos'], self.VISTAS)):
             acao(m, n, f'Ctrl+{k + 1}', lambda v=v: (self.mostrar_secao('biblioteca'), self.mudar_vista(v)))
@@ -3116,6 +3118,8 @@ class Fotos(QMainWindow):
             sub.addAction(a['nome'], lambda k=a['id']: self.adicionar_ao_album(k, [i.caminho for i in itens]))
         if self.secao.startswith('album:'):
             m.addAction('Remover do Álbum', self.remover_do_album_atual)
+        if n == 1 and not itens[0].video:
+            m.addAction('Usar como Plano de Fundo', lambda: self.usar_como_fundo(itens[0]))
         m.addSeparator()
         m.addAction('Exportar…', lambda: self.exportar(itens))
         m.addAction(marca.texto('Mostrar {no:finder}'), lambda: self.mostrar_no_finder(itens[-1]))
@@ -3156,6 +3160,29 @@ class Fotos(QMainWindow):
         finally:
             QApplication.restoreOverrideCursor()
         return feitos
+
+    def usar_como_fundo(self, item=None):
+        """Plano de fundo da mesa (e da tela de bloqueio) pelo macbook-fundo. Foto editada: vale a versão editada,
+        exportada uma vez para ~/.local/share/macbook-fotos/plano-de-fundo (o original não muda)."""
+        item = item or (self.alvos() or [None])[-1]
+        if not item or item.video or not shutil.which('macbook-fundo'):
+            return None
+        caminho = item.caminho
+        if caminho in self.bib.edicoes:
+            d = os.path.join(os.environ.get('XDG_DATA_HOME') or os.path.expanduser('~/.local/share'),
+                             'macbook-fotos', 'plano-de-fundo')
+            os.makedirs(d, exist_ok=True)
+            for velho in os.listdir(d):                # só a última: não acumula cópias
+                try:
+                    os.remove(os.path.join(d, velho))
+                except OSError:
+                    pass
+            feitos = self.exportar([item], d)
+            if not feitos:
+                return None
+            caminho = feitos[0]
+        subprocess.Popen(['macbook-fundo', 'aplicar', caminho], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return caminho
 
     def mostrar_no_finder(self, item=None):
         item = item or (self.alvos() or [None])[-1]

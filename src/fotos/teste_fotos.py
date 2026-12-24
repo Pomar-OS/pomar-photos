@@ -27,7 +27,7 @@ os.environ.update({
     'MACBOOK_FOTOS_MIDIA': str(MIDIA), 'MACBOOK_FOTOS_IMAGENS': str(BASE / 'home'),
     'MACBOOK_FOTOS_SEM_PERGUNTA': '1', 'PATH': f'{BIN}{os.pathsep}{os.environ.get("PATH", "")}'})
 # kioclient5 e arquivos falsos: só registram a chamada (nunca mexem na Lixeira de verdade)
-for nome in ('kioclient5', 'arquivos'):
+for nome in ('kioclient5', 'arquivos', 'macbook-fundo'):
     (BIN / nome).write_text(f'#!/bin/sh\necho "$@" >> "{BASE}/{nome}.log"\n')
     (BIN / nome).chmod(0o755)
 FOT = Path(sys.argv[1] if len(sys.argv) > 1 else Path(__file__).with_name('fotos.py'))
@@ -524,6 +524,30 @@ def main():
         j.mostrar_no_finder(i)
         assert esperar(lambda: (BASE / 'arquivos.log').exists(), 2)
         assert (BASE / 'arquivos.log').read_text().strip() == str(BIB)
+        j.close()
+
+    @caso
+    def usar_como_plano_de_fundo():
+        j = janela()
+        log = BASE / 'macbook-fundo.log'
+        log.unlink(missing_ok=True)
+        i = por_nome(j, 'b.jpg')
+        assert j.usar_como_fundo(i) == i.caminho
+        assert esperar(lambda: log.exists(), 2)
+        assert log.read_text().strip() == f'aplicar {i.caminho}'
+        # editada: vale a versão editada, numa cópia fora da biblioteca; o original fica
+        a = por_nome(j, 'a.png')
+        j.bib.edicoes[a.caminho] = {'girar': 90}
+        antes = sha(a.caminho)
+        log.unlink()
+        c = j.usar_como_fundo(a)
+        assert c and c != a.caminho and 'plano-de-fundo' in c and os.path.isfile(c), c
+        assert esperar(lambda: log.exists(), 2) and log.read_text().strip() == f'aplicar {c}'
+        assert sha(a.caminho) == antes
+        del j.bib.edicoes[a.caminho]
+        # no menu Imagem
+        nomes = [x.text() for m in j.menuBar().actions() if m.text() == 'Imagem' for x in m.menu().actions()]
+        assert 'Usar como Plano de Fundo' in nomes, nomes
         j.close()
 
     @caso

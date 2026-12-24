@@ -18,6 +18,8 @@ __version__ = '1.0'
 PADRAO = {
     'arquivos': 'Celeiro', 'arquivos.genero': 'm',
     'finder': 'Celeiro', 'finder.genero': 'm',
+    'editor': 'Editor de Texto', 'editor.genero': 'm',
+    'stagemanager': 'Palco', 'stagemanager.genero': 'm',
     'launchpad': 'Colheita', 'launchpad.genero': 'f',
     'appstore': 'Feira', 'appstore.genero': 'f',
     'timemachine': 'Ampulheta', 'timemachine.genero': 'f',
