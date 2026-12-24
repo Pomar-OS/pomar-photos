@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Fotos
+Name[en]=Photos
+GenericName=Biblioteca de Fotos
+Comment=Ver, organizar, editar e importar fotos e vídeos
+Exec=macbook-fotos
+Icon=shotwell
+Terminal=false
+Categories=Graphics;Photography;Viewer;Qt;
+Keywords=foto;fotos;imagens;álbum;biblioteca;photos;galeria;shotwell;digikam;importar;câmera;
+StartupWMClass=macbook-fotos
+StartupNotify=true
