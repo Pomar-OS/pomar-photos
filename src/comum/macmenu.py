@@ -322,10 +322,24 @@ class _Filtro(QObject):
         return True
 
 
+def desinstalar(app=None):
+    """Tira o filtro do app. Chamado sozinho no aboutToQuit: um eventFilter em Python instalado no QApplication
+    continua recebendo eventos enquanto o Python desmonta os objetos no fim do processo, e o PyQt cai (SIGSEGV em
+    sip_api_get_address) ao procurar o método de um objeto Python que já se foi."""
+    app = app or QApplication.instance()
+    f = getattr(app, '_macmenu_filtro', None) if app is not None else None
+    if f is not None:
+        app.removeEventFilter(f)
+        app._macmenu_filtro = None
+
+
 def instalar(app=None):
     """Menu de texto do Mac em todos os campos do app. Pode ser chamado mais de uma vez."""
     app = app or QApplication.instance()
     if getattr(app, '_macmenu_filtro', None) is None:
         app._macmenu_filtro = _Filtro(app)
         app.installEventFilter(app._macmenu_filtro)
+        if not getattr(app, '_macmenu_saida', False):
+            app._macmenu_saida = True
+            app.aboutToQuit.connect(lambda: desinstalar(app))
     return app._macmenu_filtro

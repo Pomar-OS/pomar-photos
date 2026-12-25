@@ -168,6 +168,24 @@ def _():
     assert 'próprio' in vistos and len([v for v in vistos if v != 'próprio']) == 2, vistos
 
 
+@caso('Ao encerrar (aboutToQuit) o filtro sai do app: nada de filtro Python na faxina do fim (SIGSEGV)')
+def _():
+    f = mm.instalar(app)
+    app.aboutToQuit.emit()
+    assert getattr(app, '_macmenu_filtro', None) is None
+    vistos = []
+    velho = mm.Menu.mostrar
+    mm.Menu.mostrar = lambda self, pos: vistos.append(T(self))
+    try:
+        w = linha(sel=(0, 3))
+        w.show()
+        app.sendEvent(w, QContextMenuEvent(QContextMenuEvent.Mouse, QPoint(5, 5), w.mapToGlobal(QPoint(5, 5))))
+    finally:
+        mm.Menu.mostrar = velho
+    assert not vistos, 'o filtro continuou instalado depois do aboutToQuit'
+    assert mm.instalar(app) is not f and mm.instalar(app) is app._macmenu_filtro   # instalar de novo funciona
+
+
 @caso('Atalhos no estilo do Mac')
 def _():
     for qt, mac in (('Ctrl+C', '⌘C'), ('Ctrl+Shift+N', '⇧⌘N'), ('Ctrl+Alt+V', '⌥⌘V'), ('Ctrl+Backspace', '⌘⌫'),
