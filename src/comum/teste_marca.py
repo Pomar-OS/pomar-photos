@@ -223,21 +223,35 @@ def pacotes_do_repositorio_completos():
         print('        (sem pacotes do repositório aqui: pulado)')
 
 
+def nomes_do_pacote(pac):
+    """As chaves compartilhar* do arquivo nomes de um pacote do repositório ({} se o pacote não está aqui)."""
+    f = REPO_MARCA / pac / 'nomes'
+    if not f.is_file():
+        return {}
+    linhas = (l.split('=', 1) for l in f.read_text().splitlines() if '=' in l and not l.startswith('#'))
+    return {k.strip(): v.strip() for k, v in linhas if k.strip().startswith('compartilhar')}
+
+
 @caso
 def compartilhar_tossbox_por_marca():
-    """O Tossbox: "Compartilhar" (Share) com o ícone dele no Pomar; "AirDrop" com o ícone nosso na marca apple."""
+    """O Tossbox: o nome oficial e o ícone dele no Pomar; os outros pacotes do repositório podem trocar o nome e o
+    ícone, e um ícone próprio do pacote (apps/) tem de ser desenhado por nós."""
     with ambiente(MARCA=None, POMAR_MARCA_DIR=None):
-        assert m.nome('compartilhar') == 'Compartilhar' and m.nome('compartilhar.en') == 'Share'
-        assert m.nome('compartilhar.icone') == 'tossbox' and m.nome('compartilhar.item') == 'Aparelhos por Perto'
-    if not (REPO_MARCA / 'apple' / 'nomes').is_file():
-        return
-    with ambiente(MARCA=str(REPO_MARCA / 'apple')):
-        assert m.nome('compartilhar') == 'AirDrop' and m.nome('compartilhar.item') == 'AirDrop'
-        ic = m.nome('compartilhar.icone')
-        assert ic == '/usr/local/share/pomar/marca/atual/apps/airdrop.svg', ic
-        svg = REPO_MARCA / 'apple' / 'apps' / Path(ic).name
-        assert svg.is_file(), f'falta {svg}'
-        assert 'desenho nosso' in svg.read_text(), 'o ícone do AirDrop tem de ser desenhado por nós (sem arte da Apple)'
+        assert m.nome('compartilhar') == 'Tossbox' and m.nome('compartilhar.en') == 'Tossbox'
+        assert m.nome('compartilhar.icone') == 'tossbox' and m.nome('compartilhar.item') == 'Tossbox'
+    for d in sorted(p for p in REPO_MARCA.iterdir() if p.is_dir() and p.name != 'pomar') if REPO_MARCA.is_dir() else []:
+        n = nomes_do_pacote(d.name)
+        if 'compartilhar' not in n:
+            continue
+        with ambiente(MARCA=str(d)):
+            assert m.nome('compartilhar') == n['compartilhar'], (d.name, m.nome('compartilhar'))
+            assert m.nome('compartilhar.item') == n.get('compartilhar.item', n['compartilhar']), d.name
+            ic = m.nome('compartilhar.icone')
+            assert ic == n.get('compartilhar.icone', 'tossbox'), (d.name, ic)
+            if ic.startswith('/usr/local/share/pomar/marca/atual/apps/'):
+                svg = d / 'apps' / Path(ic).name
+                assert svg.is_file(), f'falta {svg}'
+                assert 'desenho nosso' in svg.read_text(), f'{svg}: o ícone tem de ser desenhado por nós'
 
 
 @caso
@@ -246,8 +260,12 @@ def atalho_do_tossbox_tem_nome_icone_e_palavras_da_marca():
     if not d.is_file():
         print('        (sem compartilhar/tossbox.desktop aqui: pulado)')
         return
-    for pac, nome, icone in (('pomar', 'Compartilhar', 'tossbox'),
-                             ('apple', 'AirDrop', '/usr/local/share/pomar/marca/atual/apps/airdrop.svg')):
+    pacotes = [('pomar', 'Tossbox', 'tossbox')]
+    for p in sorted(REPO_MARCA.iterdir()) if REPO_MARCA.is_dir() else []:
+        n = nomes_do_pacote(p.name)
+        if p.name != 'pomar' and 'compartilhar' in n:
+            pacotes.append((p.name, n['compartilhar'], n.get('compartilhar.icone', 'tossbox')))
+    for pac, nome, icone in pacotes:
         if not (REPO_MARCA / pac / 'nomes').is_file():
             continue
         r = raiz_falsa()

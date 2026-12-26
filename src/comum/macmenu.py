@@ -5,7 +5,7 @@
 - `Menu`: QMenu sem ícones, com o atalho no estilo do Mac (⇧⌘N) e a fileira de etiquetas coloridas.
 - `atalho()`: converte "Ctrl+Shift+N" em "⇧⌘N" (o keyd entrega Cmd como Ctrl).
 - `textos(menu)`: a estrutura de um menu em listas, para os testes.
-- `menu_compartilhar()`: o submenu Compartilhar ▸ AirDrop/Aparelhos por Perto (Tossbox) e e-mail.
+- `menu_compartilhar()`: o submenu Compartilhar ▸ Tossbox (nome da marca) e e-mail.
 
 Instalado em /usr/local/lib/python3/dist-packages/macmenu.py; os apps o importam se existir.
 """
@@ -44,7 +44,7 @@ def tem(programa):
 
 
 def nome_marca(chave, padrao):
-    """Nome da marca ativa (comum/marca.py, se instalado): 'AirDrop' ou 'Aparelhos por Perto'."""
+    """Nome da marca ativa (comum/marca.py, se instalado): por exemplo 'Tossbox' para compartilhar.item."""
     try:
         import marca
         return marca.nome(chave, padrao)
@@ -53,12 +53,12 @@ def nome_marca(chave, padrao):
 
 
 def menu_compartilhar(menu, caminhos, por_perto, email):
-    """Submenu "Compartilhar" do Finder e da Mesa: AirDrop/Aparelhos por Perto (Tossbox, arquivos e pastas) e o
+    """Submenu "Compartilhar" do Finder e da Mesa: o Tossbox (nome da marca; arquivos e pastas) e o
     e-mail (só arquivos). por_perto(caminhos) e email(caminhos) fazem o envio (cada app com o seu executar)."""
     sub = menu.submenu('Compartilhar', ativo=bool(caminhos))
     existem = bool(caminhos) and all(os.path.exists(c) for c in caminhos)
     tossbox = tem('macbook-compartilhar')
-    sub.item(nome_marca('compartilhar.item', 'Aparelhos por Perto'), lambda: por_perto(caminhos),
+    sub.item(nome_marca('compartilhar.item', 'Tossbox'), lambda: por_perto(caminhos),
              ativo=existem and tossbox, dica=None if tossbox else 'O Tossbox não está instalado.')
     arquivos = existem and all(os.path.isfile(c) for c in caminhos)
     sub.item(nome_marca('mail', 'Correio'), lambda: email(caminhos), ativo=arquivos and tem('xdg-email'),
