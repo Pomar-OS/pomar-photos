@@ -223,6 +223,42 @@ def pacotes_do_repositorio_completos():
         print('        (sem pacotes do repositório aqui: pulado)')
 
 
+@caso
+def compartilhar_tossbox_por_marca():
+    """O Tossbox: "Compartilhar" (Share) com o ícone dele no Pomar; "AirDrop" com o ícone nosso na marca apple."""
+    with ambiente(MARCA=None, POMAR_MARCA_DIR=None):
+        assert m.nome('compartilhar') == 'Compartilhar' and m.nome('compartilhar.en') == 'Share'
+        assert m.nome('compartilhar.icone') == 'tossbox' and m.nome('compartilhar.item') == 'Aparelhos por Perto'
+    if not (REPO_MARCA / 'apple' / 'nomes').is_file():
+        return
+    with ambiente(MARCA=str(REPO_MARCA / 'apple')):
+        assert m.nome('compartilhar') == 'AirDrop' and m.nome('compartilhar.item') == 'AirDrop'
+        ic = m.nome('compartilhar.icone')
+        assert ic == '/usr/local/share/pomar/marca/atual/apps/airdrop.svg', ic
+        svg = REPO_MARCA / 'apple' / 'apps' / Path(ic).name
+        assert svg.is_file(), f'falta {svg}'
+        assert 'desenho nosso' in svg.read_text(), 'o ícone do AirDrop tem de ser desenhado por nós (sem arte da Apple)'
+
+
+@caso
+def atalho_do_tossbox_tem_nome_icone_e_palavras_da_marca():
+    d = AQUI.parent / 'compartilhar' / 'tossbox.desktop'
+    if not d.is_file():
+        print('        (sem compartilhar/tossbox.desktop aqui: pulado)')
+        return
+    for pac, nome, icone in (('pomar', 'Compartilhar', 'tossbox'),
+                             ('apple', 'AirDrop', '/usr/local/share/pomar/marca/atual/apps/airdrop.svg')):
+        if not (REPO_MARCA / pac / 'nomes').is_file():
+            continue
+        r = raiz_falsa()
+        shutil.copy(d, r / 'usr/local/share/applications/tossbox.desktop')
+        aplicar(r, REPO_MARCA / pac, '--so', 'nomes')
+        t = (r / 'usr/local/share/applications/tossbox.desktop').read_text()
+        assert f'\nName={nome}\n' in t and f'\nIcon={icone}\n' in t, t
+        assert 'Exec=macbook-compartilhar %F' in t and 'StartupWMClass=Tossbox' in t, t
+        assert 'Keywords=' in t and 'tossbox;localsend;' in t, t
+
+
 # ---------------------------------------------------------------- aplicar-marca.sh numa raiz falsa
 def raiz_falsa():
     r = BASE / 'raiz'

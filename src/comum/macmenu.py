@@ -5,15 +5,17 @@
 - `Menu`: QMenu sem ícones, com o atalho no estilo do Mac (⇧⌘N) e a fileira de etiquetas coloridas.
 - `atalho()`: converte "Ctrl+Shift+N" em "⇧⌘N" (o keyd entrega Cmd como Ctrl).
 - `textos(menu)`: a estrutura de um menu em listas, para os testes.
+- `menu_compartilhar()`: o submenu Compartilhar ▸ AirDrop/Aparelhos por Perto (Tossbox) e e-mail.
 
 Instalado em /usr/local/lib/python3/dist-packages/macmenu.py; os apps o importam se existir.
 """
+import os
 import re
 import shutil
 from urllib.parse import quote_plus
 
-from PyQt5.QtCore import QEvent, QObject, QPointF, QProcess, QRectF, QSize, Qt
-from PyQt5.QtGui import QColor, QKeySequence, QPainter, QPen, QTextCursor
+from PyQt5.QtCore import QEvent, QObject, QPointF, QProcess, QRectF, QSize, Qt, QTimer
+from PyQt5.QtGui import QColor, QCursor, QKeySequence, QPainter, QPen, QTextCursor
 from PyQt5.QtWidgets import (QAction, QApplication, QLineEdit, QMenu, QPlainTextEdit, QTextEdit, QWidget,
                              QWidgetAction)
 
@@ -39,6 +41,29 @@ def executar(*args):
 
 def tem(programa):
     return shutil.which(programa) is not None
+
+
+def nome_marca(chave, padrao):
+    """Nome da marca ativa (comum/marca.py, se instalado): 'AirDrop' ou 'Aparelhos por Perto'."""
+    try:
+        import marca
+        return marca.nome(chave, padrao)
+    except Exception:
+        return padrao
+
+
+def menu_compartilhar(menu, caminhos, por_perto, email):
+    """Submenu "Compartilhar" do Finder e da Mesa: AirDrop/Aparelhos por Perto (Tossbox, arquivos e pastas) e o
+    e-mail (só arquivos). por_perto(caminhos) e email(caminhos) fazem o envio (cada app com o seu executar)."""
+    sub = menu.submenu('Compartilhar', ativo=bool(caminhos))
+    existem = bool(caminhos) and all(os.path.exists(c) for c in caminhos)
+    tossbox = tem('macbook-compartilhar')
+    sub.item(nome_marca('compartilhar.item', 'Aparelhos por Perto'), lambda: por_perto(caminhos),
+             ativo=existem and tossbox, dica=None if tossbox else 'O Tossbox não está instalado.')
+    arquivos = existem and all(os.path.isfile(c) for c in caminhos)
+    sub.item(nome_marca('mail', 'Correio'), lambda: email(caminhos), ativo=arquivos and tem('xdg-email'),
+             dica=None if arquivos else 'Só arquivos podem ser enviados por e-mail.')
+    return sub
 
 
 def atalho(seq):
@@ -120,6 +145,9 @@ class Etiquetas(QWidget):
                     L(0, -3, 0, 3)
 
 
+TEMPO_MENU_ESQUECIDO_MS = 30_000
+
+
 class Menu(QMenu):
     """QMenu no estilo do Mac: sem ícones e com o atalho como ⇧⌘N (só exibido, não registrado)."""
 
@@ -164,7 +192,27 @@ class Menu(QMenu):
     def mostrar(self, pos):
         while self.actions() and self.actions()[-1].isSeparator():
             self.removeAction(self.actions()[-1])
-        return self.exec_(pos)
+        # Rede de segurança: se o menu não conseguir pegar o mouse (outro programa segurando o ponteiro), o
+        # clique fora não o fecha e ele fica preso na tela. Fecha sozinho depois de TEMPO_MENU_ESQUECIDO_MS
+        # sem o cursor passar por ele ou pelos submenus.
+        fora = [0]
+        vigia = QTimer(self)
+
+        def conferir():
+            menus = [w for w in QApplication.topLevelWidgets() if isinstance(w, QMenu) and w.isVisible()]
+            if any(m.geometry().contains(QCursor.pos()) for m in menus):
+                fora[0] = 0
+                return
+            fora[0] += 1
+            if fora[0] * vigia.interval() >= TEMPO_MENU_ESQUECIDO_MS:
+                for m in reversed(menus):
+                    m.close()
+        vigia.timeout.connect(conferir)
+        vigia.start(250)
+        try:
+            return self.exec_(pos)
+        finally:
+            vigia.stop()
 
 
 def sem_icones(menu):
